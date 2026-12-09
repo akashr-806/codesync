@@ -10,8 +10,7 @@ import * as Y from "yjs";
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from "y-protocols/awareness";
 import {
   ArrowDown, ArrowLeft, ArrowRight, Check, Code2, Copy, ExternalLink,
-  Github, Link2, LoaderCircle, Play, Plus, Radio, Share2, ShieldCheck,
-  Users, X,
+  Github, Link2, LoaderCircle, Play, Radio, Share2, ShieldCheck, Users,
 } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -55,6 +54,7 @@ class RoomProvider {
   readonly awareness: Awareness;
   readonly clientId = crypto.randomUUID();
   private socket?: WebSocket;
+  private reconnectTimer?: number;
   private ready = false;
   private disposed = false;
   onStatus?: (status: boolean) => void;
@@ -88,6 +88,8 @@ class RoomProvider {
           Y.applyUpdate(this.doc, decode(event.update), this);
         } else if (event.type === "sync_request") {
           this.send({ type: "document_update", update: encode(Y.encodeStateAsUpdate(this.doc)) });
+          const states = this.awareness.getStates();
+          if (states.size) this.sendAwareness([...states.keys()]);
         } else if (event.type === "awareness_update" && event.update) {
           applyAwarenessUpdate(this.awareness, decode(event.update), event.sender || "remote");
         }
@@ -98,7 +100,9 @@ class RoomProvider {
     this.socket.onclose = () => {
       this.ready = false;
       this.onStatus?.(false);
-      if (!this.disposed) window.setTimeout(() => this.connect(), 1400);
+      if (!this.disposed) this.reconnectTimer = window.setTimeout(() => {
+        if (!this.disposed) this.connect();
+      }, 1400);
     };
   };
 
@@ -122,9 +126,10 @@ class RoomProvider {
   destroy() {
     this.disposed = true;
     this.doc.off("update", this.onDocumentUpdate);
-    this.awareness.off("update", this.onAwarenessUpdate);
     this.awareness.setLocalState(null);
+    this.awareness.off("update", this.onAwarenessUpdate);
     this.awareness.destroy();
+    if (this.reconnectTimer) window.clearTimeout(this.reconnectTimer);
     this.socket?.close();
   }
 }
@@ -285,5 +290,5 @@ export default function App() {
     setRoomId(room.room_id);
   }
 
-  return roomId ? <Room roomId={roomId} /> : <Landing onCreate={(name) => { void createRoom(name); }} />;
+  return roomId ? <Room roomId={roomId} /> : <Landing onCreate={(name) => createRoom(name)} />;
 }
