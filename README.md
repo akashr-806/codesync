@@ -11,7 +11,7 @@ CodeSync is a full-stack project for working through code together. Each room ha
 - Create a room and share its invite URL.
 - Edit the same document concurrently with Yjs and CodeMirror.
 - See active collaborators and live cursor selections.
-- Run Python, JavaScript, and C++ snippets in disposable, network-disabled Docker containers.
+- Run Python, JavaScript, C++, Java, and Go snippets in disposable, network-disabled Docker containers.
 - Use Redis pub/sub to relay edits and presence across API instances; a local in-memory relay is available for development.
 - Use signed room-scoped tokens for room access.
 

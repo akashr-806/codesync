@@ -28,7 +28,7 @@ MAX_ROOM_UPDATES = 64
 MAX_CODE_BYTES = 32_000
 MAX_OUTPUT_BYTES = 16_000
 RUN_TIMEOUT_SECONDS = 5
-LANGUAGES = {"python", "javascript", "cpp"}
+LANGUAGES = {"python", "javascript", "cpp", "java", "go"}
 
 redis_client: Redis | None = None
 known_rooms: set[str] = set()
@@ -225,10 +225,22 @@ def docker_command(language: str, container_name: str) -> list[str]:
         return [*base, "python:3.12-alpine", "python", "-"]
     if language == "javascript":
         return [*base, "node:22-alpine", "node", "-"]
-    return [
+    if language == "cpp":
+        return [
         *base, "gcc:14", "sh", "-c",
         "g++ -x c++ - -o /tmp/codesync-program && /tmp/codesync-program",
-    ]
+        ]
+    if language == "java":
+        return [
+            *base, "eclipse-temurin:21-jdk-alpine", "sh", "-c",
+            "cat > /tmp/Main.java && javac -d /tmp /tmp/Main.java && java -cp /tmp Main",
+        ]
+    if language == "go":
+        return [
+            *base, "golang:1.23-alpine", "sh", "-c",
+            "cat > /tmp/main.go && GOCACHE=/tmp/gocache go run /tmp/main.go",
+        ]
+    raise ValueError(f"Unsupported language: {language}")
 
 
 @app.post("/api/run")
